@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,6 +63,32 @@ class SvgSanitizerTest {
         byte[] result = sanitizer.sanitize(svg.getBytes(StandardCharsets.UTF_8));
         String output = new String(result, StandardCharsets.UTF_8);
         assertFalse(output.contains("javascript"));
+    }
+
+    @Test
+    void testSanitize_rejectsDangerousRootElements() {
+        for (String fixture :
+                List.of(
+                        "root-script-empty.svg",
+                        "root-script-text.svg",
+                        "root-script-namespaced.svg",
+                        "root-foreign-object.svg")) {
+            byte[] input = readFixture(fixture);
+            IOException error =
+                    assertThrows(IOException.class, () -> sanitizer.sanitize(input), fixture);
+            assertTrue(error.getMessage().contains("<svg>"), fixture);
+        }
+    }
+
+    private static byte[] readFixture(String name) {
+        try (InputStream in =
+                SvgSanitizerTest.class.getResourceAsStream(
+                        "/stirling/software/common/util/svg-sanitizer/" + name)) {
+            assertNotNull(in, name);
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Test

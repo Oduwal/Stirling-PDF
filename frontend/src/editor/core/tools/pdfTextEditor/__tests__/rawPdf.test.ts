@@ -61,6 +61,22 @@ describe("RawPdf.parse", () => {
     expect(pdf?.objectBody(1)).toContain("/Marker true");
   });
 
+  it("indexes objects without regex backtracking on long digit runs", async () => {
+    const longDigitRun = "0".repeat(150_000);
+    const bytes = buildClassicPdf(
+      [
+        { num: 1, body: "<< /Type /Catalog /Pages 2 0 R >>" },
+        { num: 2, body: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>" },
+        { num: 3, body: "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>" },
+        { num: 4, body: streamBody("", longDigitRun) },
+      ],
+      1,
+    );
+    const pdf = await RawPdf.parse(bytes);
+    expect(pdf?.objectBody(1)).toContain("/Type /Catalog");
+    expect(pdf?.objectBody(4)).not.toBeNull();
+  });
+
   it("does not mistake a longer object number for a shorter one", async () => {
     const pdf = await RawPdf.parse(
       buildClassicPdf(

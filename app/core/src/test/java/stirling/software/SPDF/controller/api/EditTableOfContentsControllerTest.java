@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -189,6 +190,27 @@ class EditTableOfContentsControllerTest {
         assertEquals(2, childBookmark.get("pageNumber"));
 
         verify(mockDocument).close();
+    }
+
+    @Test
+    void testExtractBookmarks_KeepsItemWhenDestinationIsMalformed() throws Exception {
+        when(pdfDocumentFactory.load(mockFile)).thenReturn(mockDocument);
+        when(mockDocument.getDocumentCatalog()).thenReturn(mockCatalog);
+        when(mockCatalog.getDocumentOutline()).thenReturn(mockOutline);
+        when(mockOutline.children()).thenReturn(List.of(mockOutlineItem));
+        when(mockOutlineItem.getCOSObject()).thenReturn(new COSDictionary());
+        when(mockOutlineItem.getTitle()).thenReturn("Chapter 1");
+        when(mockOutlineItem.findDestinationPage(mockDocument))
+                .thenThrow(new IOException("bad destination array"));
+        when(mockOutlineItem.children()).thenReturn(List.of());
+
+        ResponseEntity<List<Map<String, Object>>> response =
+                editTableOfContentsController.extractBookmarks(mockFile);
+
+        assertNotNull(response.getBody());
+        assertEquals(1, response.getBody().size());
+        assertEquals("Chapter 1", response.getBody().get(0).get("title"));
+        assertEquals(1, response.getBody().get(0).get("pageNumber"));
     }
 
     @Test

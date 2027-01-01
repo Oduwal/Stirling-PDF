@@ -1,5 +1,6 @@
 package stirling.software.SPDF.controller.api;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -97,11 +98,23 @@ public class EditTableOfContentsController {
                 continue;
             }
             Map<String, Object> bookmark = new HashMap<>();
-            bookmark.put("title", item.getTitle());
+            String title = item.getTitle();
+            bookmark.put("title", title);
 
             // 1-based for the UI
-            PDPage page = item.findDestinationPage(document);
-            bookmark.put("pageNumber", page != null ? document.getPages().indexOf(page) + 1 : 1);
+            int pageNumber = 1;
+            try {
+                PDPage page = item.findDestinationPage(document);
+                if (page != null) {
+                    pageNumber = document.getPages().indexOf(page) + 1;
+                }
+            } catch (IOException | RuntimeException e) {
+                log.debug(
+                        "Skipping malformed destination for bookmark '{}': {}",
+                        title,
+                        e.getMessage());
+            }
+            bookmark.put("pageNumber", pageNumber);
 
             bookmark.put("children", processChildren(document, item, visited, depth + 1));
             children.add(bookmark);

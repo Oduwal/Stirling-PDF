@@ -67,6 +67,11 @@ public class SvgSanitizer {
             if (root == null) {
                 throw new IOException("SVG document has no root element");
             }
+            String rootName =
+                    root.getLocalName() != null ? root.getLocalName() : root.getNodeName();
+            if (!"svg".equals(rootName)) {
+                throw new IOException("SVG document root must be <svg>");
+            }
 
             sanitizeNode(root);
 
